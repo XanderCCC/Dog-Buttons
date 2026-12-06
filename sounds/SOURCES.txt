@@ -66,3 +66,6 @@ button click. The click was copied from the start of the newer clips
 Tightened (Dec 2026): every clip now starts with the click at 0 ms and
 the word follows about 0.17 s later (was about 0.23 s), so presses feel
 snappier. The click tail is faded out to make room.
+  jonny.mp3, jonny-calling.mp3, glade-calling.mp3, squishy-excited.mp3
+                    added later; the Jonny, Glade and Squishy buttons pick
+                    between their plain and calling/excited takes at random.
