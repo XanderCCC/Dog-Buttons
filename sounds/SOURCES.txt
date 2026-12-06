@@ -53,8 +53,9 @@ Clips
   dog.mp3           added later, same click + voice style
   woof.mp3          added later, same click + voice style
   awoo.mp3          added later, same click + voice style
-  awoo-1/2/3.mp3    three takes of Awoo (plain, rising, slow/questioning);
+  awoo-1/3.mp3      two takes of Awoo (plain, slow/questioning);
                     the app picks one at random. awoo.mp3 = awoo-1.
+                    (awoo-2, the rising take, was removed.)
   mutt.mp3          added later, same click + voice style
 
 Fix (Dec 2026): the first 15 clips (outside ... eat) were missing the
