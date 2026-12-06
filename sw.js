@@ -1,11 +1,11 @@
 // Offline support: keeps a copy of the app and its sounds on the phone.
 // Change VERSION whenever files change, so phones fetch the new ones.
-const VERSION = 'v24';
+const VERSION = 'v25';
 const WORDS = ['outside','potty','food','water','eat','treat','play','walk','want','help','all-done','later','love-you','mad','ouch',
   'no','yes','bed','sleep','home','hurt','scared','hurry','car','toy','cuddle','bye','glade','riley','squishy',
   'dog','woof','awoo','mutt','awoo-1','awoo-3',
   'jonny','jonny-calling','glade-calling','squishy-excited',
-  'jonny-begging','glade-begging','riley-calling','riley-begging','alexis','alexis-calling','alexis-begging','orion','orion-calling','orion-begging'];
+  'jonny-begging','glade-begging','riley-calling','riley-begging','alexis','alexis-calling','alexis-begging','orion','orion-calling','orion-begging','please','hurry-long','hurry-desperate'];
 const FILES = ['./', 'sounds/click.mp3', 'index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
   ...WORDS.map(w => 'sounds/' + w + '.mp3')];
 

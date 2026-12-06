@@ -116,8 +116,8 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
     <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
-  <p>Name buttons: tap for the name, double-tap for calling, press and hold for begging.</p>
-  <p>App version 24</p>
+  <p>Name buttons: tap for the name, double-tap for calling, press and hold for begging. Hurry: double-tap for a long hurry, hold for a desperate one.</p>
+  <p>App version 25</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -128,7 +128,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
 <script>
 {
 const COLORS=['#e63946','#f77f00','#f4b400','#2a9d8f','#1d8ad6','#6a4cc2','#d6336c','#7a5230','#3f8f3a','#495057'];
-const DEFAULTS=[['Dog','#7a5230'],['Woof','#f77f00'],['Awoo','#6a4cc2'],['Mutt','#2a9d8f'],['Outside','#3f8f3a'],['Potty','#7a5230'],['Food','#f77f00'],['Water','#1d8ad6'],['Eat','#f4b400'],['Treat','#d6336c'],['Play','#e63946'],['Walk','#2a9d8f'],['Want','#6a4cc2'],['Help','#1d8ad6'],['All done','#495057'],['Later','#2a9d8f'],['Love you','#d6336c'],['Mad','#e63946'],['Ouch','#f77f00'],
+const DEFAULTS=[['Dog','#7a5230'],['Woof','#f77f00'],['Awoo','#6a4cc2'],['Mutt','#2a9d8f'],['Outside','#3f8f3a'],['Potty','#7a5230'],['Food','#f77f00'],['Water','#1d8ad6'],['Eat','#f4b400'],['Treat','#d6336c'],['Play','#e63946'],['Walk','#2a9d8f'],['Want','#6a4cc2'],['Please','#2a9d8f'],['Help','#1d8ad6'],['All done','#495057'],['Later','#2a9d8f'],['Love you','#d6336c'],['Mad','#e63946'],['Ouch','#f77f00'],
   ['No','#c1121f'],['Yes','#3f8f3a'],['Bed','#6a4cc2'],['Home','#7a5230'],['Hurt','#e63946'],['Scared','#495057'],['Hurry','#f77f00'],['Car','#1d8ad6'],['Toy','#f4b400'],['Cuddle','#d6336c'],['Bye','#2a9d8f'],
   ['Sleep','#6a4cc2'],['Glade','#2a9d8f'],['Riley','#1d8ad6'],['Squishy','#d6336c'],['Jonny','#f4b400'],['Alexis','#6a4cc2'],['Orion','#1d8ad6']];
 /* every default word has a clip in sounds/ (lower-case, spaces as dashes) */
@@ -144,7 +144,8 @@ const TAKES={
   'sounds/riley.mp3':{double:'sounds/riley-calling.mp3',hold:'sounds/riley-begging.mp3'},
   'sounds/alexis.mp3':{double:'sounds/alexis-calling.mp3',hold:'sounds/alexis-begging.mp3'},
   'sounds/orion.mp3':{double:'sounds/orion-calling.mp3',hold:'sounds/orion-begging.mp3'},
-  'sounds/squishy.mp3':{double:'sounds/squishy-excited.mp3'}};
+  'sounds/squishy.mp3':{double:'sounds/squishy-excited.mp3'},
+  'sounds/hurry.mp3':{double:'sounds/hurry-long.mp3',hold:'sounds/hurry-desperate.mp3'}};
 const LABEL={double:'calling',hold:'begging'};
 const FUR={"glade": "#8a63c9", "riley": "#74d3b0", "alexis": "#9097a0", "squishy": "#f4f4f2", "orion": "#c4c8cd"};
 const furOf=w=>{const k=String(w||'').trim().toLowerCase();return FUR[k]?k:null};
@@ -153,12 +154,12 @@ const pickTake=src=>{const v=VARIANTS[src];return v?v[Math.floor(Math.random()*v
 const builtinFor=w=>BUILTIN[String(w||'').trim().toLowerCase()]||null;
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let state={buttons:DEFAULTS.map(([w,c])=>({id:uid(),word:w,say:'',color:c,sound:null,file:builtinFor(w)})),settings:{voice:'',rate:0.9,size:140,lock:false,v:7}};
+let state={buttons:DEFAULTS.map(([w,c])=>({id:uid(),word:w,say:'',color:c,sound:null,file:builtinFor(w)})),settings:{voice:'',rate:0.9,size:140,lock:false,v:8}};
 /* boards saved by the first version: give matching words their built-in sound and add the new words once */
 /* words added to the top of the board in v5; boards already past v4 only get these, so deleted buttons stay deleted */
 const TOP_V5=['Dog','Woof','Awoo','Mutt'];
 function migrate(){
-  const v=state.settings.v||1;if(v>=7)return false;
+  const v=state.settings.v||1;if(v>=8)return false;
   const have=new Set(state.buttons.map(b=>b.word.trim().toLowerCase()));
   const mk=([w,c])=>({id:uid(),word:w,say:'',color:c,sound:null,file:builtinFor(w)});
   if(v<4){
@@ -170,8 +171,9 @@ function migrate(){
   /* v6/v7: new names go right after the one before them in DEFAULTS, if it's on the board */
   const addAfter=(prev,w)=>{if(have.has(w.toLowerCase()))return;const d=DEFAULTS.find(x=>x[0]===w);const i=state.buttons.findIndex(b=>b.word.trim().toLowerCase()===prev);const j=mk(d);if(i<0)state.buttons.push(j);else state.buttons.splice(i+1,0,j)};
   if(v<6)addAfter('squishy','Jonny');
-  addAfter('jonny','Alexis');addAfter('alexis','Orion');
-  state.settings.v=7;return true;
+  if(v<7){addAfter('jonny','Alexis');addAfter('alexis','Orion')}
+  addAfter('want','Please');
+  state.settings.v=8;return true;
 }
 let editing=false,recent=[],cur=null,lastDeleted=null,timer=null;
 const $=id=>document.getElementById(id);
@@ -311,7 +313,8 @@ function press(t,kind){
   const has=!b.sound&&kind&&TAKES[b.file]&&TAKES[b.file][kind];
   speak(b,has?kind:null);
   t.classList.remove('ring');void t.offsetWidth;t.classList.add('ring');
-  recent.push({word:b.word+(has?' ('+LABEL[kind]+')':''),color:chipColor(b)});if(recent.length>8)recent.shift();renderStrip();
+  const lbl=has?(TAKES[b.file][kind].match(/-([a-z]+)\.mp3$/)||[])[1]||LABEL[kind]:'';
+  recent.push({word:b.word+(lbl?' ('+lbl+')':''),color:chipColor(b)});if(recent.length>8)recent.shift();renderStrip();
 }
 const takesOf=t=>{const b=state.buttons.find(x=>x.id===t.dataset.id);return b&&!b.sound&&TAKES[b.file]||null};
 const HOLD_MS=450,DOUBLE_MS=250;

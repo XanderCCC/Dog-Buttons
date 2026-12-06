@@ -74,3 +74,4 @@ snappier. The click tail is faded out to make room.
                     added later; name buttons pick a take at random.
   orion-calling, orion-begging added; the begging takes for jonny, glade,
   riley and alexis were replaced with new recordings.
+  please.mp3, hurry-long.mp3, hurry-desperate.mp3 added later.
