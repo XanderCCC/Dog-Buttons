@@ -17,7 +17,7 @@ A web app version of the recordable "talking" buttons dogs press to say words li
 
 ## Using it
 
-Live at **https://xanderccc.github.io/dog-buttons/** (GitHub Pages, from `main`).
+Live at **https://xanderccc.github.io/Dog-Buttons/** (GitHub Pages, from `main`).
 
 On iPhone: open that link in Safari → Share → **Add to Home Screen**. On Android: Chrome menu → **Install app**.
 
