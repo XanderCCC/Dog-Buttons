@@ -118,7 +118,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
   <p>Name buttons: tap for the name, double-tap for calling, press and hold for begging. Hurry: double-tap for a desperate hurry, hold for a long one.</p>
-  <p>App version 26</p>
+  <p>App version 27</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -241,7 +241,25 @@ try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
 let playing=null,actx=null,cur_src=null,qEnd=0,master=null;
 const vol=()=>{const v=state.settings.vol;return typeof v==='number'&&v>=0&&v<=1?v:1};
 const bufs=new Map(),loadingBufs=new Map();
-try{actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});master=actx.createGain();master.connect(actx.destination)}catch(e){}
+/* iPhone: play through the ringer/silent switch like a media app */
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+let ctxBorn=0,lastCT=0,lastPerf=0;
+function newCtx(){
+  try{if(actx&&actx.state!=='closed')actx.close().catch(()=>{})}catch(e){}
+  try{actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});master=actx.createGain();master.gain.value=vol();master.connect(actx.destination)}catch(e){actx=null;master=null}
+  qEnd=0;ctxBorn=performance.now();lastCT=0;lastPerf=0;
+}
+newCtx();
+/* after the phone sleeps, the app is backgrounded or a call comes in, iOS can leave the audio engine
+   "interrupted", or "running" with a frozen clock that plays nothing. Detect that and start a fresh one. */
+function stalled(){
+  if(!actx)return true;
+  if(actx.state==='closed'||actx.state==='interrupted')return true;
+  if(actx.state!=='running')return false;
+  const p=performance.now(),ct=actx.currentTime;
+  const bad=lastPerf&&p-lastPerf>700&&ct-lastCT<0.05;
+  lastCT=ct;lastPerf=p;return bad;
+}
 /* volume fader (shown on computers; phones use their own volume buttons) */
 function showVol(){const v=Math.round(vol()*100);$('vol').value=v;$('volOut').textContent=v+'%';if(master)master.gain.value=vol()}
 $('vol').addEventListener('input',e=>{state.settings.vol=+e.target.value/100;showVol();saveSoon()});
@@ -261,10 +279,12 @@ function preload(){getBuf(CLICK);for(const b of state.buttons){const s=b.sound||
 const CLICK='sounds/click.mp3';
 function playSrc(src,onFail){
   const buf=bufs.get(src);
+  if(stalled()){newCtx()}
   if(actx&&buf&&actx.state==='running'){
     const n=actx.createBufferSource();n.buffer=buf;n.connect(master||actx.destination);
     /* queue mode: start when the previous press finishes (max ~6 s of backlog); overlap mode: start now */
     const now=actx.currentTime;let at=now;
+    if(qEnd-now>8)qEnd=now;   /* a backlog this long means the clock jumped: start over rather than go silent */
     if(state.settings.stack!=='overlap'){at=Math.max(now,qEnd);if(at-now>6)return;qEnd=at+buf.duration}
     n.start(at);cur_src=n;return;
   }
@@ -279,9 +299,20 @@ function speak(b,kind){
   playSrc(CLICK);setTimeout(()=>tts(b),90);
 }
 /* unlock audio on the first touch anywhere (needed on iPhone/iPad) */
-const wake=()=>{if(actx&&actx.state!=='running')actx.resume().catch(()=>{})};
+/* every touch (a user gesture, so iOS allows it) makes sure the engine is alive, rebuilding it if needed */
+const wake=()=>{
+  if(!actx||actx.state==='closed'||actx.state==='interrupted'||needFresh){needFresh=false;newCtx()}
+  if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
+};
+let needFresh=false,hiddenAt=0;
 ['pointerdown','touchstart','touchend','keydown'].forEach(n=>document.addEventListener(n,wake,{passive:true,capture:true}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+/* coming back to the app after a while: rebuild the engine on the next touch */
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=performance.now();return}
+  if(performance.now()-hiddenAt>3000)needFresh=true;
+  if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
+});
+window.addEventListener('pageshow',e=>{if(e.persisted)needFresh=true});
 function tts(b){
   try{
     const u=new SpeechSynthesisUtterance(b.say||b.word);
