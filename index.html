@@ -107,7 +107,8 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
     <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
-  <p>App version 22</p>
+  <p>Name buttons: tap for the name, double-tap for calling, press and hold for begging.</p>
+  <p>App version 23</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -126,13 +127,16 @@ const CLIPS=DEFAULTS.map(([w])=>w);
 /* built-in sounds shipped with the app, in the sounds/ folder (see sounds/SOURCES.txt) */
 const BUILTIN=Object.fromEntries(CLIPS.map(w=>[w.toLowerCase(),'sounds/'+w.toLowerCase().replace(/ /g,'-')+'.mp3']));
 /* some words have several takes; one is picked at random on each press */
-const VARIANTS={'sounds/awoo.mp3':['sounds/awoo-1.mp3','sounds/awoo-3.mp3'],
-  'sounds/jonny.mp3':['sounds/jonny.mp3','sounds/jonny-calling.mp3','sounds/jonny-begging.mp3'],
-  'sounds/glade.mp3':['sounds/glade.mp3','sounds/glade-calling.mp3','sounds/glade-begging.mp3'],
-  'sounds/riley.mp3':['sounds/riley.mp3','sounds/riley-calling.mp3','sounds/riley-begging.mp3'],
-  'sounds/alexis.mp3':['sounds/alexis.mp3','sounds/alexis-calling.mp3','sounds/alexis-begging.mp3'],
-  'sounds/orion.mp3':['sounds/orion.mp3','sounds/orion-calling.mp3','sounds/orion-begging.mp3'],
-  'sounds/squishy.mp3':['sounds/squishy.mp3','sounds/squishy-excited.mp3']};
+const VARIANTS={'sounds/awoo.mp3':['sounds/awoo-1.mp3','sounds/awoo-3.mp3']};
+/* name buttons: tap = plain, double tap = calling, press and hold = begging (plain if a take is missing) */
+const TAKES={
+  'sounds/jonny.mp3':{double:'sounds/jonny-calling.mp3',hold:'sounds/jonny-begging.mp3'},
+  'sounds/glade.mp3':{double:'sounds/glade-calling.mp3',hold:'sounds/glade-begging.mp3'},
+  'sounds/riley.mp3':{double:'sounds/riley-calling.mp3',hold:'sounds/riley-begging.mp3'},
+  'sounds/alexis.mp3':{double:'sounds/alexis-calling.mp3',hold:'sounds/alexis-begging.mp3'},
+  'sounds/orion.mp3':{double:'sounds/orion-calling.mp3',hold:'sounds/orion-begging.mp3'},
+  'sounds/squishy.mp3':{double:'sounds/squishy-excited.mp3'}};
+const LABEL={double:'calling',hold:'begging'};
 const pickTake=src=>{const v=VARIANTS[src];return v?v[Math.floor(Math.random()*v.length)]:src};
 const builtinFor=w=>BUILTIN[String(w||'').trim().toLowerCase()]||null;
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -238,7 +242,7 @@ function getBuf(src){
   }
   return loadingBufs.get(src);
 }
-function preload(){getBuf(CLICK);for(const b of state.buttons){const s=b.sound||b.file;getBuf(s);(VARIANTS[s]||[]).forEach(getBuf)}}
+function preload(){getBuf(CLICK);for(const b of state.buttons){const s=b.sound||b.file;getBuf(s);(VARIANTS[s]||[]).forEach(getBuf);Object.values(TAKES[s]||{}).forEach(getBuf)}}
 const CLICK='sounds/click.mp3';
 function playSrc(src,onFail){
   const buf=bufs.get(src);
@@ -252,9 +256,9 @@ function playSrc(src,onFail){
   if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
   const a=new Audio(src);a.volume=vol();playing=a;a.play().catch(()=>onFail&&onFail());
 }
-function speak(b){
+function speak(b,kind){
   /* every press plays in full: queued one after another, or overlapping (Settings) */
-  const src=b.sound||pickTake(b.file);
+  const src=b.sound||(kind&&TAKES[b.file]&&TAKES[b.file][kind])||pickTake(b.file);
   if(src){getBuf(src);playSrc(src,()=>tts(b));return}
   /* no clip: button click first, then the device voice */
   playSrc(CLICK);setTimeout(()=>tts(b),90);
@@ -290,21 +294,40 @@ function renderStrip(){
     :'<span class="empty">Words your dog presses show up here, so you can read combos like “Outside” + “Play”.</span>';
 }
 /* sound plays on a real tap (the browser's click), never while scrolling; touch-action:manipulation removes the old 300ms tap delay */
-function press(t){
+function press(t,kind){
   const b=state.buttons.find(x=>x.id===t.dataset.id);if(!b)return;
-  speak(b);
+  const has=!b.sound&&kind&&TAKES[b.file]&&TAKES[b.file][kind];
+  speak(b,has?kind:null);
   t.classList.remove('ring');void t.offsetWidth;t.classList.add('ring');
-  recent.push({word:b.word,color:b.color});if(recent.length>8)recent.shift();renderStrip();
+  recent.push({word:b.word+(has?' ('+LABEL[kind]+')':''),color:b.color});if(recent.length>8)recent.shift();renderStrip();
 }
-$('mat').addEventListener('pointerdown',e=>{const t=e.target.closest('.btn');if(t)t.classList.add('down')});
-['pointerup','pointercancel','pointerleave'].forEach(n=>$('mat').addEventListener(n,e=>{document.querySelectorAll('.btn.down').forEach(x=>x.classList.remove('down'))}));
+const takesOf=t=>{const b=state.buttons.find(x=>x.id===t.dataset.id);return b&&!b.sound&&TAKES[b.file]||null};
+const HOLD_MS=450,DOUBLE_MS=250;
+let holdTimer=null,holdBtn=null,downXY=null,tapWait=null;
+$('mat').addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.btn');if(!t)return;
+  t.classList.add('down');delete t.dataset.held;
+  clearTimeout(holdTimer);holdBtn=null;
+  const tk=takesOf(t);
+  if(editing||!tk||!tk.hold||!e.isPrimary)return;
+  downXY=[e.clientX,e.clientY];
+  holdTimer=setTimeout(()=>{holdBtn=t;t.dataset.held='1';if(tapWait&&tapWait.t===t){clearTimeout(tapWait.id);tapWait=null}press(t,'hold')},HOLD_MS);
+});
+$('mat').addEventListener('pointermove',e=>{if(downXY&&Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>10){clearTimeout(holdTimer);downXY=null}});
+['pointerup','pointercancel','pointerleave'].forEach(n=>$('mat').addEventListener(n,e=>{clearTimeout(holdTimer);downXY=null;document.querySelectorAll('.btn.down').forEach(x=>x.classList.remove('down'))}));
+$('mat').addEventListener('contextmenu',e=>{if(e.target.closest('.btn'))e.preventDefault()});
 $('mat').addEventListener('click',e=>{
   const t=e.target.closest('.btn');if(!t)return;
   const id=t.dataset.id;
   if(id==='__add'){openEditor(null);return}
   const b=state.buttons.find(x=>x.id===id);if(!b)return;
   if(editing){openEditor(b);return}
-  press(t);
+  if(t.dataset.held){delete t.dataset.held;return}   /* the hold already played */
+  if(tapWait&&tapWait.t===t){clearTimeout(tapWait.id);tapWait=null;press(t,'double');return}
+  if(tapWait){clearTimeout(tapWait.id);const p=tapWait.t;tapWait=null;press(p)}   /* another button: play the waiting name first */
+  const tk=takesOf(t);
+  if(!tk||!tk.double){press(t);return}               /* no calling take: play straight away */
+  tapWait={t,id:setTimeout(()=>{tapWait=null;press(t)},DOUBLE_MS)};
 });
 $('strip').addEventListener('click',e=>{if(e.target.id==='clr'){recent=[];renderStrip()}});
 $('editBtn').onclick=()=>{editing=!editing;render()};
