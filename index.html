@@ -89,7 +89,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
   <button class="tb" id="editBtn" aria-pressed="false">Edit buttons</button>
   <button class="tb" id="setBtn">Settings</button>
 </header>
-<p class="note" id="note">Tap a button to say its word. Buttons with a ♪ play a sound clip; the others use the device voice.</p>
+<p class="note" id="note">Tap a button to say its word.</p>
 <main class="mat" id="mat" aria-label="Word buttons"></main>
 <div class="strip" id="strip" aria-live="polite"></div>
 <footer>
@@ -99,7 +99,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
     <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
-  <p>App version 10</p>
+  <p>App version 11</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -248,7 +248,7 @@ function render(){
   const m=$('mat');
   m.style.setProperty('--sz',state.settings.size+'px');m.dataset.size=state.settings.size;
   m.classList.toggle('editing',editing);
-  m.innerHTML=state.buttons.map(b=>`<div class="cell"><button class="btn" data-id="${esc(b.id)}" style="--c:${esc(b.color)}" aria-label="${esc(b.word)}${editing?', edit':''}"><span class="cap"><b>${esc(b.word)}</b></span>${b.sound||b.file?'<span class="dot" aria-hidden="true">♪</span>':''}</button></div>`).join('')
+  m.innerHTML=state.buttons.map(b=>`<div class="cell"><button class="btn" data-id="${esc(b.id)}" style="--c:${esc(b.color)}" aria-label="${esc(b.word)}${editing?', edit':''}"><span class="cap"><b>${esc(b.word)}</b></span></button></div>`).join('')
    +(editing?`<div class="cell add"><button class="btn" data-id="__add" aria-label="Add a button"><span class="cap"><b>+</b></span></button></div>`:'');
   if(!state.buttons.length&&!editing)m.innerHTML='<p class="lbl" style="grid-column:1/-1">No buttons yet. Tap Edit buttons, then + to add one.</p>';
   $('editBtn').textContent=editing?'Done':'Edit buttons';
