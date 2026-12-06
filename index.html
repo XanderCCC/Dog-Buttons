@@ -102,7 +102,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
     <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
-  <p>App version 17</p>
+  <p>App version 18</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -228,14 +228,13 @@ const CLICK='sounds/click.mp3';
 function playSrc(src,onFail){
   const buf=bufs.get(src);
   if(actx&&buf&&actx.state==='running'){
-    try{if(cur_src)cur_src.stop()}catch(e){}
     const n=actx.createBufferSource();n.buffer=buf;n.connect(actx.destination);n.start(0);cur_src=n;return;
   }
   if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
   const a=new Audio(src);playing=a;a.play().catch(()=>onFail&&onFail());
 }
 function speak(b){
-  try{if(playing){playing.pause();playing=null}if(cur_src){cur_src.stop();cur_src=null}speechSynthesis.cancel()}catch(e){}
+  /* presses stack: each one plays in full on top of any sound still playing */
   const src=b.sound||pickTake(b.file);
   if(src){getBuf(src);playSrc(src,()=>tts(b));return}
   /* no clip: button click first, then the device voice */
