@@ -107,20 +107,23 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
 <script>
 {
 const COLORS=['#e63946','#f77f00','#f4b400','#2a9d8f','#1d8ad6','#6a4cc2','#d6336c','#7a5230','#3f8f3a','#495057'];
-const DEFAULTS=[['Outside','#3f8f3a'],['Potty','#7a5230'],['Food','#f77f00'],['Water','#1d8ad6'],['Eat','#f4b400'],['Treat','#d6336c'],['Play','#e63946'],['Walk','#2a9d8f'],['Want','#6a4cc2'],['Help','#1d8ad6'],['All done','#495057'],['Later','#2a9d8f'],['Love you','#d6336c'],['Mad','#e63946'],['Ouch','#f77f00']];
+const DEFAULTS=[['Outside','#3f8f3a'],['Potty','#7a5230'],['Food','#f77f00'],['Water','#1d8ad6'],['Eat','#f4b400'],['Treat','#d6336c'],['Play','#e63946'],['Walk','#2a9d8f'],['Want','#6a4cc2'],['Help','#1d8ad6'],['All done','#495057'],['Later','#2a9d8f'],['Love you','#d6336c'],['Mad','#e63946'],['Ouch','#f77f00'],
+  ['No','#c1121f'],['Yes','#3f8f3a'],['Bed','#6a4cc2'],['Home','#7a5230'],['Hurt','#e63946'],['Scared','#495057'],['Hurry','#f77f00'],['Car','#1d8ad6'],['Toy','#f4b400'],['Cuddle','#d6336c'],['Bye','#2a9d8f']];
+/* words that have a clip in sounds/; the rest use the device voice until a clip is added */
+const CLIPS=['Outside','Potty','Food','Water','Eat','Treat','Play','Walk','Want','Help','All done','Later','Love you','Mad','Ouch'];
 /* built-in sounds shipped with the app, in the sounds/ folder (see sounds/SOURCES.txt) */
-const BUILTIN=Object.fromEntries(DEFAULTS.map(([w])=>[w.toLowerCase(),'sounds/'+w.toLowerCase().replace(/ /g,'-')+'.mp3']));
+const BUILTIN=Object.fromEntries(CLIPS.map(w=>[w.toLowerCase(),'sounds/'+w.toLowerCase().replace(/ /g,'-')+'.mp3']));
 const builtinFor=w=>BUILTIN[String(w||'').trim().toLowerCase()]||null;
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let state={buttons:DEFAULTS.map(([w,c])=>({id:uid(),word:w,say:'',color:c,sound:null,file:builtinFor(w)})),settings:{voice:'',rate:0.9,size:140,lock:false,v:2}};
+let state={buttons:DEFAULTS.map(([w,c])=>({id:uid(),word:w,say:'',color:c,sound:null,file:builtinFor(w)})),settings:{voice:'',rate:0.9,size:140,lock:false,v:3}};
 /* boards saved by the first version: give matching words their built-in sound and add the new words once */
 function migrate(){
-  if((state.settings.v||1)>=2)return false;
+  if((state.settings.v||1)>=3)return false;
   const have=new Set(state.buttons.map(b=>b.word.trim().toLowerCase()));
   for(const b of state.buttons)if(!b.sound&&!b.file)b.file=builtinFor(b.word);
   for(const [w,c] of DEFAULTS)if(!have.has(w.toLowerCase()))state.buttons.push({id:uid(),word:w,say:'',color:c,sound:null,file:builtinFor(w)});
-  state.settings.v=2;return true;
+  state.settings.v=3;return true;
 }
 let editing=false,recent=[],cur=null,lastDeleted=null,timer=null;
 const $=id=>document.getElementById(id);
