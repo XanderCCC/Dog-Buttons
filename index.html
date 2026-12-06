@@ -32,6 +32,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-
 button,input,select{font:inherit;color:inherit}
 header{display:flex;align-items:center;gap:10px;padding:14px max(4vw,14px) 10px;flex-wrap:wrap}
 h1{font:600 clamp(24px,5vw,34px)/1.05 Fredoka,sans-serif;margin:0;flex:1 1 auto;text-wrap:balance}
+.vol{display:none;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.vol input{width:clamp(90px,12vw,160px);accent-color:var(--acc);height:28px;cursor:pointer}
+.vol output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+@media(hover:hover) and (pointer:fine){.vol{display:flex}}
 .tb{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
 .tb.on{background:var(--acc);border-color:var(--acc);color:#1b2428}
 .tb:focus-visible,.btn:focus-visible,.sw:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
@@ -90,6 +94,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
 <header>
   <h1>Dog Buttons</h1>
   <button class="tb" id="editBtn" aria-pressed="false">Edit buttons</button>
+  <label class="vol" title="Volume"><span>Volume</span><input type="range" id="vol" min="0" max="100" step="1" aria-label="Volume"><output id="volOut"></output></label>
   <button class="tb" id="setBtn">Settings</button>
 </header>
 <p class="note" id="note">Tap a button to say its word.</p>
@@ -102,7 +107,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
     <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
-  <p>App version 19</p>
+  <p>App version 20</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -208,9 +213,13 @@ function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.te
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
 /* Fast playback: every clip is fetched and decoded once, then played straight from memory with Web Audio.
    Falls back to a plain <audio> element when Web Audio isn't ready (e.g. the very first tap on iPhone). */
-let playing=null,actx=null,cur_src=null,qEnd=0;
+let playing=null,actx=null,cur_src=null,qEnd=0,master=null;
+const vol=()=>{const v=state.settings.vol;return typeof v==='number'&&v>=0&&v<=1?v:1};
 const bufs=new Map(),loadingBufs=new Map();
-try{actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(e){}
+try{actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});master=actx.createGain();master.connect(actx.destination)}catch(e){}
+/* volume fader (shown on computers; phones use their own volume buttons) */
+function showVol(){const v=Math.round(vol()*100);$('vol').value=v;$('volOut').textContent=v+'%';if(master)master.gain.value=vol()}
+$('vol').addEventListener('input',e=>{state.settings.vol=+e.target.value/100;showVol();saveSoon()});
 function b64ToBuf(d){const bin=atob(d.slice(d.indexOf(',')+1));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer}
 function getBuf(src){
   if(!actx||!src)return Promise.resolve(null);
@@ -228,14 +237,14 @@ const CLICK='sounds/click.mp3';
 function playSrc(src,onFail){
   const buf=bufs.get(src);
   if(actx&&buf&&actx.state==='running'){
-    const n=actx.createBufferSource();n.buffer=buf;n.connect(actx.destination);
+    const n=actx.createBufferSource();n.buffer=buf;n.connect(master||actx.destination);
     /* queue mode: start when the previous press finishes (max ~6 s of backlog); overlap mode: start now */
     const now=actx.currentTime;let at=now;
     if(state.settings.stack!=='overlap'){at=Math.max(now,qEnd);if(at-now>6)return;qEnd=at+buf.duration}
     n.start(at);cur_src=n;return;
   }
   if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
-  const a=new Audio(src);playing=a;a.play().catch(()=>onFail&&onFail());
+  const a=new Audio(src);a.volume=vol();playing=a;a.play().catch(()=>onFail&&onFail());
 }
 function speak(b){
   /* every press plays in full: queued one after another, or overlapping (Settings) */
@@ -251,7 +260,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 function tts(b){
   try{
     const u=new SpeechSynthesisUtterance(b.say||b.word);
-    u.rate=+state.settings.rate||0.9;u.pitch=1.05;
+    u.rate=+state.settings.rate||0.9;u.volume=vol();u.pitch=1.05;
     const v=voices.find(v=>v.name===state.settings.voice);if(v)u.voice=v;
     speechSynthesis.speak(u);
   }catch(e){$('note').textContent='This device has no built-in voice. Add a sound file to each button instead.'}
@@ -260,6 +269,7 @@ function tts(b){
 /* ---------- board ---------- */
 function render(){
   const m=$('mat');
+  showVol();
   m.style.setProperty('--sz',state.settings.size+'px');m.dataset.size=state.settings.size;
   m.classList.toggle('editing',editing);
   m.innerHTML=state.buttons.map(b=>`<div class="cell"><button class="btn" data-id="${esc(b.id)}" style="--c:${esc(b.color)}" aria-label="${esc(b.word)}${editing?', edit':''}"><span class="cap"><b>${esc(b.word)}</b></span></button></div>`).join('')
