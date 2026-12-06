@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app and its sounds on the phone.
 // Change VERSION whenever files change, so phones fetch the new ones.
-const VERSION = 'v15';
+const VERSION = 'v16';
 const WORDS = ['outside','potty','food','water','eat','treat','play','walk','want','help','all-done','later','love-you','mad','ouch',
   'no','yes','bed','sleep','home','hurt','scared','hurry','car','toy','cuddle','bye','glade','riley','squishy',
   'dog','woof','awoo','mutt','awoo-1','awoo-3',
@@ -18,6 +18,8 @@ self.addEventListener('activate', e => {
 // Try the network first so updates show up; fall back to the saved copy when offline.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // leave icons and the manifest to the browser, so home-screen icons always load straight from the site
+  if (/\.(png|json)$/.test(new URL(e.request.url).pathname)) return;
   e.respondWith(fetch(e.request, {cache: 'no-cache'}).then(r => {
     if (r.ok && new URL(e.request.url).origin === location.origin) {
       const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy));
