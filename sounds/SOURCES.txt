@@ -50,6 +50,10 @@ Clips
   glade.mp3         0.86s  21359 B  made (TTS + found click)
   riley.mp3         0.97s  23866 B  made (TTS + found click)
   squishy.mp3       1.10s  27001 B  made (TTS + found click)
+  dog.mp3           added later, same click + voice style
+  woof.mp3          added later, same click + voice style
+  awoo.mp3          added later, same click + voice style
+  mutt.mp3          added later, same click + voice style
 
 Fix (Dec 2026): the first 15 clips (outside ... eat) were missing the
 button click. The click was copied from the start of the newer clips
