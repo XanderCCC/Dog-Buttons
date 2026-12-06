@@ -46,6 +46,7 @@ h1{font:600 clamp(24px,5vw,34px)/1.05 Fredoka,sans-serif;margin:0;flex:1 1 auto;
 .cell{display:flex;flex-direction:column;align-items:center;gap:8px}
 .btn{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;width:100%;aspect-ratio:1;max-width:220px;border:0;border-radius:50%;cursor:pointer;padding:0;
   background:radial-gradient(circle at 50% 108%,#0005 0 58%,transparent 59%),#11181c;box-shadow:0 8px 14px #0006}
+.btn *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;pointer-events:none}
 .cap{position:absolute;inset:7% 7% 12%;border-radius:50%;background:var(--c);
   box-shadow:inset 0 -8px 0 #0003,inset 0 6px 10px #fff6;display:grid;place-items:center;transition:transform .08s,inset .08s}
 .cap::after{content:"";position:absolute;inset:12% 22% 58%;border-radius:50%;background:#fff5;filter:blur(2px)}
@@ -116,8 +117,8 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
     <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
-  <p>Name buttons: tap for the name, double-tap for calling, press and hold for begging. Hurry: double-tap for a long hurry, hold for a desperate one.</p>
-  <p>App version 25</p>
+  <p>Name buttons: tap for the name, double-tap for calling, press and hold for begging. Hurry: double-tap for a desperate hurry, hold for a long one.</p>
+  <p>App version 26</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -145,7 +146,7 @@ const TAKES={
   'sounds/alexis.mp3':{double:'sounds/alexis-calling.mp3',hold:'sounds/alexis-begging.mp3'},
   'sounds/orion.mp3':{double:'sounds/orion-calling.mp3',hold:'sounds/orion-begging.mp3'},
   'sounds/squishy.mp3':{double:'sounds/squishy-excited.mp3'},
-  'sounds/hurry.mp3':{double:'sounds/hurry-long.mp3',hold:'sounds/hurry-desperate.mp3'}};
+  'sounds/hurry.mp3':{double:'sounds/hurry-desperate.mp3',hold:'sounds/hurry-long.mp3'}};
 const LABEL={double:'calling',hold:'begging'};
 const FUR={"glade": "#8a63c9", "riley": "#74d3b0", "alexis": "#9097a0", "squishy": "#f4f4f2", "orion": "#c4c8cd"};
 const furOf=w=>{const k=String(w||'').trim().toLowerCase();return FUR[k]?k:null};
@@ -317,7 +318,7 @@ function press(t,kind){
   recent.push({word:b.word+(lbl?' ('+lbl+')':''),color:chipColor(b)});if(recent.length>8)recent.shift();renderStrip();
 }
 const takesOf=t=>{const b=state.buttons.find(x=>x.id===t.dataset.id);return b&&!b.sound&&TAKES[b.file]||null};
-const HOLD_MS=450,DOUBLE_MS=250;
+const HOLD_MS=350,DOUBLE_MS=250; /* hold fires before iOS's own long-press (~500 ms) can cancel the touch */
 let holdTimer=null,holdBtn=null,downXY=null,tapWait=null;
 $('mat').addEventListener('pointerdown',e=>{
   const t=e.target.closest('.btn');if(!t)return;
@@ -328,7 +329,7 @@ $('mat').addEventListener('pointerdown',e=>{
   downXY=[e.clientX,e.clientY];
   holdTimer=setTimeout(()=>{holdBtn=t;t.dataset.held='1';if(tapWait&&tapWait.t===t){clearTimeout(tapWait.id);tapWait=null}press(t,'hold')},HOLD_MS);
 });
-$('mat').addEventListener('pointermove',e=>{if(downXY&&Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>10){clearTimeout(holdTimer);downXY=null}});
+$('mat').addEventListener('pointermove',e=>{if(downXY&&Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>16){clearTimeout(holdTimer);downXY=null}});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>$('mat').addEventListener(n,e=>{clearTimeout(holdTimer);downXY=null;document.querySelectorAll('.btn.down').forEach(x=>x.classList.remove('down'))}));
 $('mat').addEventListener('contextmenu',e=>{if(e.target.closest('.btn'))e.preventDefault()});
 $('mat').addEventListener('click',e=>{
