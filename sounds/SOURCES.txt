@@ -57,5 +57,5 @@ button click. The click was copied from the start of the newer clips
   click.mp3         0.20s           the click on its own, used for
                                     buttons that speak with the device voice
 Tightened (Dec 2026): every clip now starts with the click at 0 ms and
-the word follows about 0.13 s later (was about 0.23 s), so presses feel
+the word follows about 0.17 s later (was about 0.23 s), so presses feel
 snappier. The click tail is faded out to make room.

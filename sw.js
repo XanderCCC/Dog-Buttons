@@ -1,6 +1,6 @@
 // Offline support: keeps a copy of the app and its sounds on the phone.
 // Change VERSION whenever files change, so phones fetch the new ones.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const WORDS = ['outside','potty','food','water','eat','treat','play','walk','want','help','all-done','later','love-you','mad','ouch',
   'no','yes','bed','sleep','home','hurt','scared','hurry','car','toy','cuddle','bye','glade','riley','squishy'];
 const FILES = ['./', 'sounds/click.mp3', 'index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',
