@@ -99,7 +99,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
     <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
-  <p>App version 11</p>
+  <p>App version 12</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -117,6 +117,9 @@ const DEFAULTS=[['Dog','#7a5230'],['Woof','#f77f00'],['Awoo','#6a4cc2'],['Mutt',
 const CLIPS=DEFAULTS.map(([w])=>w);
 /* built-in sounds shipped with the app, in the sounds/ folder (see sounds/SOURCES.txt) */
 const BUILTIN=Object.fromEntries(CLIPS.map(w=>[w.toLowerCase(),'sounds/'+w.toLowerCase().replace(/ /g,'-')+'.mp3']));
+/* some words have several takes; one is picked at random on each press */
+const VARIANTS={'sounds/awoo.mp3':['sounds/awoo-1.mp3','sounds/awoo-2.mp3','sounds/awoo-3.mp3']};
+const pickTake=src=>{const v=VARIANTS[src];return v?v[Math.floor(Math.random()*v.length)]:src};
 const builtinFor=w=>BUILTIN[String(w||'').trim().toLowerCase()]||null;
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -212,7 +215,7 @@ function getBuf(src){
   }
   return loadingBufs.get(src);
 }
-function preload(){getBuf(CLICK);for(const b of state.buttons)getBuf(b.sound||b.file)}
+function preload(){getBuf(CLICK);for(const b of state.buttons){const s=b.sound||b.file;getBuf(s);(VARIANTS[s]||[]).forEach(getBuf)}}
 const CLICK='sounds/click.mp3';
 function playSrc(src,onFail){
   const buf=bufs.get(src);
@@ -225,7 +228,7 @@ function playSrc(src,onFail){
 }
 function speak(b){
   try{if(playing){playing.pause();playing=null}if(cur_src){cur_src.stop();cur_src=null}speechSynthesis.cancel()}catch(e){}
-  const src=b.sound||b.file;
+  const src=b.sound||pickTake(b.file);
   if(src){getBuf(src);playSrc(src,()=>tts(b));return}
   /* no clip: button click first, then the device voice */
   playSrc(CLICK);setTimeout(()=>tts(b),90);
