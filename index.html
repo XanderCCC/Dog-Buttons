@@ -77,7 +77,9 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b2428;color:#fff;padding:10px 14px;border-radius:14px;display:none;align-items:center;gap:10px;z-index:10;max-width:92vw}
 .toast.show{display:flex}
 .toast button{background:var(--acc);color:#1b2428;border:0;border-radius:10px;min-height:38px;padding:0 12px;font-weight:700}
-@media(max-width:600px){.mat{--sz:118px!important}}
+@media(max-width:600px){.mat{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mat[data-size="110"]{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.mat[data-size="110"] .cap b{font-size:13px}
+  .mat[data-size="180"]{grid-template-columns:repeat(2,minmax(0,1fr))}.mat[data-size="180"] .cap b{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.btn.ring .cap{animation:none}.cap{transition:none}}
 </style>
 </head>
@@ -97,7 +99,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
     <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
-  <p>App version 8</p>
+  <p>App version 9</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -238,7 +240,7 @@ function tts(b){
 /* ---------- board ---------- */
 function render(){
   const m=$('mat');
-  m.style.setProperty('--sz',state.settings.size+'px');
+  m.style.setProperty('--sz',state.settings.size+'px');m.dataset.size=state.settings.size;
   m.classList.toggle('editing',editing);
   m.innerHTML=state.buttons.map(b=>`<div class="cell"><button class="btn" data-id="${esc(b.id)}" style="--c:${esc(b.color)}" aria-label="${esc(b.word)}${editing?', edit':''}"><span class="cap"><b>${esc(b.word)}</b></span>${b.sound||b.file?'<span class="dot" aria-hidden="true">♪</span>':''}</button></div>`).join('')
    +(editing?`<div class="cell add"><button class="btn" data-id="__add" aria-label="Add a button"><span class="cap"><b>+</b></span></button></div>`:'');
@@ -335,7 +337,7 @@ $('setBtn').onclick=()=>{
   $('sheet').innerHTML=`<h2 id="shTitle">Settings</h2>
   <label class="f"><span>Voice</span><select id="sVoice"><option value="">Device default</option>${voices.map(v=>`<option${v.name===state.settings.voice?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
   <label class="f"><span>Speaking speed</span><select id="sRate">${[[0.7,'Slow'],[0.9,'Normal'],[1.1,'Quick']].map(([v,l])=>`<option value="${v}"${+state.settings.rate===v?' selected':''}>${l}</option>`).join('')}</select></label>
-  <label class="f"><span>Button size</span><select id="sSize">${[[110,'Medium'],[140,'Large'],[180,'Extra large']].map(([v,l])=>`<option value="${v}"${+state.settings.size===v?' selected':''}>${l}</option>`).join('')}</select><small>On phones the buttons stay at a size that fits three across.</small></label>
+  <label class="f"><span>Button size</span><select id="sSize">${[[110,'Medium'],[140,'Large'],[180,'Extra large']].map(([v,l])=>`<option value="${v}"${+state.settings.size===v?' selected':''}>${l}</option>`).join('')}</select><small>On a phone: Medium fits 4 across, Large 3, Extra large 2.</small></label>
   <div class="row"><button type="submit" class="tb on">Done</button><button type="button" class="tb" id="sTest">Test voice</button></div>`;
   $('veil').classList.add('open');
   $('sTest').onclick=()=>{state.settings.voice=$('sVoice').value;state.settings.rate=+$('sRate').value;tts({word:'Outside?'})};
