@@ -69,3 +69,6 @@ snappier. The click tail is faded out to make room.
   jonny.mp3, jonny-calling.mp3, glade-calling.mp3, squishy-excited.mp3
                     added later; the Jonny, Glade and Squishy buttons pick
                     between their plain and calling/excited takes at random.
+  alexis.mp3, orion.mp3, and extra takes: jonny-begging, glade-begging,
+  riley-calling, riley-begging, alexis-calling, alexis-begging
+                    added later; name buttons pick a take at random.
