@@ -97,6 +97,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
     <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
+  <p>App version 7</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -190,13 +191,13 @@ try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
    Falls back to a plain <audio> element when Web Audio isn't ready (e.g. the very first tap on iPhone). */
 let playing=null,actx=null,cur_src=null;
 const bufs=new Map(),loadingBufs=new Map();
-try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+try{actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(e){}
 function b64ToBuf(d){const bin=atob(d.slice(d.indexOf(',')+1));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer}
 function getBuf(src){
   if(!actx||!src)return Promise.resolve(null);
   if(bufs.has(src))return Promise.resolve(bufs.get(src));
   if(!loadingBufs.has(src)){
-    const p=(src.startsWith('data:')?Promise.resolve(b64ToBuf(src)):fetch(src).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}))
+    const p=(src.startsWith('data:')?Promise.resolve(b64ToBuf(src)):fetch(src,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}))
       .then(ab=>new Promise((ok,no)=>actx.decodeAudioData(ab,ok,no)))
       .then(buf=>{bufs.set(src,buf);return buf}).catch(()=>null);
     loadingBufs.set(src,p);
@@ -219,10 +220,12 @@ function speak(b){
   const src=b.sound||b.file;
   if(src){getBuf(src);playSrc(src,()=>tts(b));return}
   /* no clip: button click first, then the device voice */
-  playSrc(CLICK);setTimeout(()=>tts(b),180);
+  playSrc(CLICK);setTimeout(()=>tts(b),90);
 }
 /* unlock audio on the first touch anywhere (needed on iPhone/iPad) */
-['pointerdown','touchend','keydown'].forEach(n=>document.addEventListener(n,()=>{if(actx&&actx.state!=='running')actx.resume().catch(()=>{})},{passive:true}));
+const wake=()=>{if(actx&&actx.state!=='running')actx.resume().catch(()=>{})};
+['pointerdown','touchstart','touchend','keydown'].forEach(n=>document.addEventListener(n,wake,{passive:true,capture:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 function tts(b){
   try{
     const u=new SpeechSynthesisUtterance(b.say||b.word);
