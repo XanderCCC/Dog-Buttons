@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b3a42">
+<title>Talking Dog Buttons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, calm enough for a dog to learn on.
+   IDEA: the rubber floor mat with big round recordable buttons on it.
+   PICTURE: the board itself, chunky domed buttons with a base and shadow.
+   COLOUR and TYPE: slate mat, each button its own bright cap; Fredoka labels, Nunito text.
+   LAYOUT: small top bar, the board fills the screen, sentence strip below, edit sheet slides up. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#e9edf0,#151c20);--mat:light-dark(#2b3a42,#22303a);--ink:light-dark(#1b2428,#eef2f4);
+  --soft:light-dark(#5b6a72,#a8b6bd);--card:light-dark(#ffffff,#1e282e);--line:light-dark(#d3dade,#33434c);--acc:#ffb703}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:14px max(4vw,14px) 10px;flex-wrap:wrap}
+h1{font:600 clamp(24px,5vw,34px)/1.05 Fredoka,sans-serif;margin:0;flex:1 1 auto;text-wrap:balance}
+.tb{min-height:44px;padding:0 16px;border-radius:22px;border:2px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.tb.on{background:var(--acc);border-color:var(--acc);color:#1b2428}
+.tb:focus-visible,.btn:focus-visible,.sw:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.note{margin:0 max(4vw,14px) 8px;font-size:14px;color:var(--soft)}
+.mat{margin:0 max(3vw,10px);padding:clamp(14px,3vw,28px);background:var(--mat);border-radius:28px;
+  background-image:radial-gradient(rgba(255,255,255,.06) 1.5px,transparent 1.6px);background-size:18px 18px;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--sz,140px),1fr));gap:clamp(12px,2.5vw,24px)}
+.cell{display:flex;flex-direction:column;align-items:center;gap:8px}
+.btn{position:relative;width:100%;aspect-ratio:1;max-width:220px;border:0;border-radius:50%;cursor:pointer;padding:0;
+  background:radial-gradient(circle at 50% 108%,#0005 0 58%,transparent 59%),#11181c;box-shadow:0 8px 14px #0006}
+.cap{position:absolute;inset:7% 7% 12%;border-radius:50%;background:var(--c);
+  box-shadow:inset 0 -8px 0 #0003,inset 0 6px 10px #fff6;display:grid;place-items:center;transition:transform .08s,inset .08s}
+.cap::after{content:"";position:absolute;inset:12% 22% 58%;border-radius:50%;background:#fff5;filter:blur(2px)}
+.btn.down .cap,.btn:active .cap{transform:translateY(5%);box-shadow:inset 0 -3px 0 #0003,inset 0 6px 10px #fff6}
+.btn.ring .cap{animation:ring .5s ease-out}
+@keyframes ring{0%{box-shadow:0 0 0 0 var(--c)}100%{box-shadow:0 0 0 18px transparent}}
+.cap b{font:700 clamp(15px,3.6vw,22px)/1.05 Fredoka,sans-serif;color:#fff;text-shadow:0 2px 0 #0004;padding:0 10%;text-align:center;overflow-wrap:anywhere;position:relative}
+.lbl{font:600 17px/1.1 Fredoka,sans-serif;color:#fff;text-align:center}
+.dot{position:absolute;right:6%;top:6%;width:26px;height:26px;border-radius:50%;background:#fff;color:#2b3a42;font:700 13px/26px Fredoka;text-align:center;box-shadow:0 2px 4px #0005}
+.editing .btn{outline:3px dashed #fff8;outline-offset:4px}
+.add .cap{background:transparent;border:4px dashed #fff8;box-shadow:none}
+.add .cap::after{display:none}
+.add .cap b{font-size:44px}
+.strip{display:flex;align-items:center;gap:8px;margin:14px max(3vw,10px) 0;padding:10px 12px;border-radius:18px;background:var(--card);border:2px solid var(--line);min-height:60px;overflow-x:auto}
+.strip span.w{flex:none;padding:6px 12px;border-radius:14px;color:#fff;font:600 16px Fredoka;background:var(--c)}
+.strip .empty{color:var(--soft);font-size:14px}
+.strip .tb{margin-left:auto;flex:none}
+footer{padding:18px max(4vw,14px) 28px;font-size:14px;color:var(--soft)}
+footer details{max-width:70ch}
+footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
+/* edit sheet */
+.veil{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.veil.open{display:flex}
+.sheet{background:var(--card);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 20px 28px}
+.sheet h2{font:600 26px/1.1 Fredoka;margin:0 0 14px}
+.f{display:block;margin:0 0 14px}
+.f>span{display:block;font-weight:700;margin-bottom:4px}
+.f input[type=text],.f select{width:100%;min-height:46px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:16px}
+.f small{display:block;color:var(--soft);font-size:13px;margin-top:4px}
+.sws{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid transparent;background:var(--c);cursor:pointer}
+.sw.on{border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.danger{color:#c1121f;border-color:#c1121f66}
+.snd{font-size:14px;color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b2428;color:#fff;padding:10px 14px;border-radius:14px;display:none;align-items:center;gap:10px;z-index:10;max-width:92vw}
+.toast.show{display:flex}
+.toast button{background:var(--acc);color:#1b2428;border:0;border-radius:10px;min-height:38px;padding:0 12px;font-weight:700}
+@media(max-width:600px){.mat{--sz:118px!important}}
+@media(prefers-reduced-motion:reduce){.btn.ring .cap{animation:none}.cap{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Talking Dog Buttons</h1>
+  <button class="tb" id="editBtn" aria-pressed="false">Edit buttons</button>
+  <button class="tb" id="setBtn">Settings</button>
+</header>
+<p class="note" id="note">Tap a button to say its word. Buttons with a ♪ play a sound clip; the others use the device voice.</p>
+<main class="mat" id="mat" aria-label="Word buttons"></main>
+<div class="strip" id="strip" aria-live="polite"></div>
+<footer>
+  <details>
+    <summary>How to add your own recordings</summary>
+    <p>Record each word on your phone (Voice Memos on iPhone, Recorder on Android) and save it to Files. Then tap <b>Edit buttons</b>, tap a button, and choose <b>Pick sound file</b>. MP3, M4A and WAV all work; keep clips short, one or two seconds is ideal. Your own sound replaces the built-in one, and <b>Use built-in sound</b> brings it back.</p>
+    <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
+  </details>
+  <p id="saveNote">Your buttons save automatically.</p>
+</footer>
+
+<div class="veil" id="veil">
+  <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"></form>
+</div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button></div>
+
+<script>
+{
+const COLORS=['#e63946','#f77f00','#f4b400','#2a9d8f','#1d8ad6','#6a4cc2','#d6336c','#7a5230','#3f8f3a','#495057'];
+const DEFAULTS=[['Outside','#3f8f3a'],['Potty','#7a5230'],['Food','#f77f00'],['Water','#1d8ad6'],['Eat','#f4b400'],['Treat','#d6336c'],['Play','#e63946'],['Walk','#2a9d8f'],['Want','#6a4cc2'],['Help','#1d8ad6'],['All done','#495057'],['Later','#2a9d8f'],['Love you','#d6336c'],['Mad','#e63946'],['Ouch','#f77f00']];
+/* built-in sounds shipped with the app, in the sounds/ folder (see sounds/SOURCES.txt) */
+const BUILTIN=Object.fromEntries(DEFAULTS.map(([w])=>[w.toLowerCase(),'sounds/'+w.toLowerCase().replace(/ /g,'-')+'.mp3']));
+const builtinFor=w=>BUILTIN[String(w||'').trim().toLowerCase()]||null;
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let state={buttons:DEFAULTS.map(([w,c])=>({id:uid(),word:w,say:'',color:c,sound:null,file:builtinFor(w)})),settings:{voice:'',rate:0.9,size:140,lock:false,v:2}};
+/* boards saved by the first version: give matching words their built-in sound and add the new words once */
+function migrate(){
+  if((state.settings.v||1)>=2)return false;
+  const have=new Set(state.buttons.map(b=>b.word.trim().toLowerCase()));
+  for(const b of state.buttons)if(!b.sound&&!b.file)b.file=builtinFor(b.word);
+  for(const [w,c] of DEFAULTS)if(!have.has(w.toLowerCase()))state.buttons.push({id:uid(),word:w,say:'',color:c,sound:null,file:builtinFor(w)});
+  state.settings.v=2;return true;
+}
+let editing=false,recent=[],cur=null,lastDeleted=null,timer=null;
+const $=id=>document.getElementById(id);
+
+/* ---------- storage: Claude cloud storage when available, plus a copy on this device ---------- */
+const IDB={db:null,
+  open(){return new Promise(r=>{try{const q=indexedDB.open('dogbuttons',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{this.db=q.result;r(true)};q.onerror=()=>r(false)}catch(e){r(false)}})},
+  get(k){return new Promise(r=>{try{const t=this.db.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>r(t.result);t.onerror=()=>r(null)}catch(e){r(null)}})},
+  set(k,v){return new Promise(r=>{try{const t=this.db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)}catch(e){r(false)}})}};
+let cloud=null,cloudOk=false;
+async function save(){
+  await IDB.set('state',state);
+  if(!cloud)return;
+  try{
+    const board={settings:state.settings,buttons:state.buttons.map(b=>({id:b.id,word:b.word,say:b.say,color:b.color,hasSound:!!b.sound,file:b.file||null}))};
+    await cloud.col.doc('board').set(board);
+    for(const b of state.buttons){
+      if(b.sound&&b._synced!==b.sound.length){
+        try{await cloud.col.doc('snd_'+b.id).set({data:b.sound});b._synced=b.sound.length}
+        catch(e){$('saveNote').textContent='Buttons saved. One sound is too big to back up online, so it is kept on this device only.'}
+      }
+    }
+    cloudOk=true;
+  }catch(e){$('saveNote').textContent='Saved on this device only (online backup unavailable right now).'}
+}
+const saveSoon=()=>{clearTimeout(timer);timer=setTimeout(save,400)};
+
+async function load(){
+  await IDB.open();
+  const local=await IDB.get('state');
+  if(local&&local.buttons)state=local;
+  const m1=migrate();
+  render();if(m1)IDB.set('state',state);
+  try{
+    const db=await claude.use('db'),user=await claude.use('user');
+    if(!db||!user)return;
+    const id=await user.id();
+    cloud={col:db.collection('data/users/'+id)};
+    const snap=await cloud.col.doc('board').get();
+    const data=snap&&(typeof snap.data==='function'?snap.data():snap);
+    if(data&&Array.isArray(data.buttons)){
+      const have=new Map(state.buttons.map(b=>[b.id,b.sound]));
+      const btns=[];
+      for(const b of data.buttons){
+        let sound=have.get(b.id)||null;
+        if(b.hasSound&&!sound){try{const s=await cloud.col.doc('snd_'+b.id).get();const d=s&&(typeof s.data==='function'?s.data():s);sound=d&&d.data||null}catch(e){}}
+        btns.push({id:String(b.id),word:String(b.word||''),say:String(b.say||''),color:COLORS.includes(b.color)?b.color:'#495057',sound:typeof sound==='string'&&sound.startsWith('data:audio')?sound:null,file:Object.values(BUILTIN).includes(b.file)?b.file:null,_synced:sound?sound.length:0});
+      }
+      state.buttons=btns;
+      if(data.settings)state.settings={...state.settings,...data.settings};
+      if(migrate())saveSoon();
+      await IDB.set('state',state);render();
+    }else{await save()}
+    $('saveNote').textContent='Your buttons save automatically and are backed up to your Claude account.';
+  }catch(e){}
+}
+
+/* ---------- speaking ---------- */
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));if(!voices.length)voices=speechSynthesis.getVoices()}catch(e){}}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
+let playing=null;
+function speak(b){
+  try{if(playing){playing.pause();playing=null}speechSynthesis.cancel()}catch(e){}
+  if(b.sound||b.file){
+    const a=new Audio(b.sound||b.file);playing=a;
+    a.play().catch(()=>tts(b));return;
+  }
+  tts(b);
+}
+function tts(b){
+  try{
+    const u=new SpeechSynthesisUtterance(b.say||b.word);
+    u.rate=+state.settings.rate||0.9;u.pitch=1.05;
+    const v=voices.find(v=>v.name===state.settings.voice);if(v)u.voice=v;
+    speechSynthesis.speak(u);
+  }catch(e){$('note').textContent='This device has no built-in voice. Add a sound file to each button instead.'}
+}
+
+/* ---------- board ---------- */
+function render(){
+  const m=$('mat');
+  m.style.setProperty('--sz',state.settings.size+'px');
+  m.classList.toggle('editing',editing);
+  m.innerHTML=state.buttons.map(b=>`<div class="cell"><button class="btn" data-id="${esc(b.id)}" style="--c:${esc(b.color)}" aria-label="${esc(b.word)}${editing?', edit':''}"><span class="cap"><b>${esc(b.word)}</b></span>${b.sound||b.file?'<span class="dot" aria-hidden="true">♪</span>':''}</button></div>`).join('')
+   +(editing?`<div class="cell add"><button class="btn" data-id="__add" aria-label="Add a button"><span class="cap"><b>+</b></span></button></div>`:'');
+  if(!state.buttons.length&&!editing)m.innerHTML='<p class="lbl" style="grid-column:1/-1">No buttons yet. Tap Edit buttons, then + to add one.</p>';
+  $('editBtn').textContent=editing?'Done':'Edit buttons';
+  $('editBtn').classList.toggle('on',editing);$('editBtn').setAttribute('aria-pressed',editing);
+  renderStrip();
+}
+function renderStrip(){
+  $('strip').innerHTML=recent.length?recent.map(r=>`<span class="w" style="--c:${esc(r.color)}">${esc(r.word)}</span>`).join('')+'<button class="tb" id="clr" type="button">Clear</button>'
+    :'<span class="empty">Words your dog presses show up here, so you can read combos like “Outside” + “Play”.</span>';
+}
+$('mat').addEventListener('pointerdown',e=>{const t=e.target.closest('.btn');if(t)t.classList.add('down')});
+['pointerup','pointercancel','pointerleave'].forEach(n=>$('mat').addEventListener(n,e=>{document.querySelectorAll('.btn.down').forEach(x=>x.classList.remove('down'))}));
+$('mat').addEventListener('click',e=>{
+  const t=e.target.closest('.btn');if(!t)return;
+  const id=t.dataset.id;
+  if(id==='__add'){openEditor(null);return}
+  const b=state.buttons.find(x=>x.id===id);if(!b)return;
+  if(editing){openEditor(b);return}
+  speak(b);
+  t.classList.remove('ring');void t.offsetWidth;t.classList.add('ring');
+  recent.push({word:b.word,color:b.color});if(recent.length>8)recent.shift();renderStrip();
+});
+$('strip').addEventListener('click',e=>{if(e.target.id==='clr'){recent=[];renderStrip()}});
+$('editBtn').onclick=()=>{editing=!editing;render()};
+
+/* ---------- editor sheet ---------- */
+function openEditor(b){
+  cur=b?{...b}:{id:uid(),word:'',say:'',color:COLORS[state.buttons.length%COLORS.length],sound:null,file:null,_new:true};
+  const idx=state.buttons.findIndex(x=>x.id===cur.id);
+  $('sheet').innerHTML=`<h2 id="shTitle">${cur._new?'New button':'Edit button'}</h2>
+  <label class="f"><span>Word on the button</span><input type="text" id="fWord" maxlength="24" autocomplete="off"></label>
+  <label class="f"><span>What the voice says (optional)</span><input type="text" id="fSay" maxlength="60" autocomplete="off"><small>Leave empty to say the word itself. Only used when there's no recorded sound.</small></label>
+  <div class="f"><span>Colour</span><div class="sws" id="fCol">${COLORS.map(c=>`<button type="button" class="sw${c===cur.color?' on':''}" style="--c:${c}" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
+  <div class="f"><span>Recorded sound</span>
+    <div class="row"><label class="tb" style="display:inline-flex;align-items:center">Pick sound file<input type="file" id="fFile" accept="audio/*" hidden></label>
+    <button type="button" class="tb" id="fTest">Test</button>
+    <button type="button" class="tb" id="fRm">Use voice instead</button>
+    <button type="button" class="tb" id="fBi">Use built-in sound</button></div>
+    <small class="snd" id="fSnd"></small></div>
+  ${cur._new?'':`<div class="f"><span>Position</span><div class="row"><button type="button" class="tb" id="fL" ${idx<=0?'disabled':''}>Move earlier</button><button type="button" class="tb" id="fR" ${idx>=state.buttons.length-1?'disabled':''}>Move later</button></div></div>`}
+  <div class="row" style="margin-top:18px"><button type="submit" class="tb on">Save</button><button type="button" class="tb" id="fCancel">Cancel</button>${cur._new?'':'<button type="button" class="tb danger" id="fDel" style="margin-left:auto">Delete</button>'}</div>`;
+  $('fWord').value=cur.word;$('fSay').value=cur.say;sndText();
+  $('veil').classList.add('open');setTimeout(()=>$('fWord').focus(),50);
+  $('fCol').onclick=e=>{const s=e.target.closest('.sw');if(!s)return;cur.color=s.dataset.c;$('fCol').querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===s))};
+  $('fFile').onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    if(f.size>3e6){$('fSnd').textContent='That file is over 3 MB. Please trim it to a short clip.';return}
+    const r=new FileReader();r.onload=()=>{let d=String(r.result);if(d.startsWith('data:;')||d.startsWith('data:application/octet-stream'))d=d.replace(/^data:[^;]*;/,'data:audio/mpeg;');cur.sound=d;cur._synced=0;cur._fname=f.name;sndText()};r.readAsDataURL(f);
+  };
+  $('fTest').onclick=()=>speak({...cur,word:$('fWord').value.trim()||'hello',say:$('fSay').value.trim()});
+  $('fRm').onclick=()=>{cur.sound=null;cur.file=null;sndText()};
+  $('fBi').onclick=()=>{cur.sound=null;cur.file=builtinFor($('fWord').value);sndText()};
+  $('fWord').oninput=sndText;
+  $('fCancel').onclick=close;
+  if($('fL'))$('fL').onclick=()=>{move(-1)};
+  if($('fR'))$('fR').onclick=()=>{move(1)};
+  if($('fDel'))$('fDel').onclick=()=>{
+    const i=state.buttons.findIndex(x=>x.id===cur.id);lastDeleted={b:state.buttons[i],i};
+    state.buttons.splice(i,1);close();render();saveSoon();toast(`Deleted “${lastDeleted.b.word}”`);
+  };
+}
+function sndText(){
+  const bi=builtinFor($('fWord').value);
+  $('fSnd').textContent=cur.sound?`Using your own sound${cur._fname?' ('+cur._fname+')':''}.`:cur.file?'Using the built-in sound for this word.':'No sound file, so the device voice will speak.';
+  $('fRm').hidden=!cur.sound&&!cur.file;$('fBi').hidden=!bi||(cur.file===bi&&!cur.sound);
+}
+function move(d){const i=state.buttons.findIndex(x=>x.id===cur.id),j=i+d;if(j<0||j>=state.buttons.length)return;
+  [state.buttons[i],state.buttons[j]]=[state.buttons[j],state.buttons[i]];render();saveSoon();openEditor(state.buttons[j])}
+function close(){$('veil').classList.remove('open');cur=null}
+$('sheet').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!cur||cur.settings)return;
+  const word=$('fWord').value.trim();if(!word){$('fWord').focus();return}
+  const b={id:cur.id,word,say:$('fSay').value.trim(),color:cur.color,sound:cur.sound||null,file:cur.file||null,_synced:cur._synced||0};
+  const i=state.buttons.findIndex(x=>x.id===b.id);
+  if(i<0)state.buttons.push(b);else state.buttons[i]=b;
+  close();render();saveSoon();
+});
+$('veil').addEventListener('click',e=>{if(e.target.id==='veil')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur)close()});
+function toast(msg){$('toastMsg').textContent=msg;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),6000)}
+$('toastUndo').onclick=()=>{if(lastDeleted){state.buttons.splice(lastDeleted.i,0,lastDeleted.b);lastDeleted=null;render();saveSoon()}$('toast').classList.remove('show')};
+
+/* ---------- settings sheet ---------- */
+$('setBtn').onclick=()=>{
+  loadVoices();cur={settings:true};
+  $('sheet').innerHTML=`<h2 id="shTitle">Settings</h2>
+  <label class="f"><span>Voice</span><select id="sVoice"><option value="">Device default</option>${voices.map(v=>`<option${v.name===state.settings.voice?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
+  <label class="f"><span>Speaking speed</span><select id="sRate">${[[0.7,'Slow'],[0.9,'Normal'],[1.1,'Quick']].map(([v,l])=>`<option value="${v}"${+state.settings.rate===v?' selected':''}>${l}</option>`).join('')}</select></label>
+  <label class="f"><span>Button size</span><select id="sSize">${[[110,'Medium'],[140,'Large'],[180,'Extra large']].map(([v,l])=>`<option value="${v}"${+state.settings.size===v?' selected':''}>${l}</option>`).join('')}</select><small>On phones the buttons stay at a size that fits three across.</small></label>
+  <div class="row"><button type="submit" class="tb on">Done</button><button type="button" class="tb" id="sTest">Test voice</button></div>`;
+  $('veil').classList.add('open');
+  $('sTest').onclick=()=>{state.settings.voice=$('sVoice').value;state.settings.rate=+$('sRate').value;tts({word:'Outside?'})};
+};
+$('sheet').addEventListener('submit',e=>{
+  if(!cur||!cur.settings)return;
+  e.preventDefault();e.stopPropagation();
+  state.settings.voice=$('sVoice').value;state.settings.rate=+$('sRate').value;state.settings.size=+$('sSize').value;
+  close();render();saveSoon();
+},true);
+
+load();
+}
+</script>
+</body>
+</html>

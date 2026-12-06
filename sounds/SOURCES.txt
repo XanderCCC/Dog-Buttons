@@ -1,0 +1,37 @@
+Talking dog button sounds for Discord soundboard
+================================================
+
+These are MADE equivalents, not recordings of real FluentPet or
+Hunger For Words buttons. I could not find a freely downloadable pack
+of genuine button recordings (myinstants, 101soundboards, Freesound,
+and similar sites didn't have a clean set of these word buttons).
+
+Each clip is:
+  1. A real chunky plastic-button click (FOUND)
+     Source: Jeff.Sergeant — 'Chunky Plastic Button being Pressed'
+     https://freesound.org/people/Jeff.Sergeant/sounds/456505/
+     License: CC0 (public domain; no permission or credit required)
+  2. A clear spoken word, MADE with Microsoft Edge TTS
+     Voice: en-US-JennyNeural, slightly slower and a little brighter,
+     then EQ'd to sound more like a small recordable-button speaker.
+
+Processed with ffmpeg: silence trimmed, volume normalised,
+exported as mono MP3 at 192 kbps (under Discord's 5.2s / 512 KB limits).
+
+Clips
+-----
+  outside.mp3       1.02s  25120 B  made (TTS + found click)
+  play.mp3          0.86s  21359 B  made (TTS + found click)
+  walk.mp3          0.89s  21985 B  made (TTS + found click)
+  treat.mp3         0.91s  22612 B  made (TTS + found click)
+  food.mp3          0.78s  19478 B  made (TTS + found click)
+  love-you.mp3      0.97s  23866 B  made (TTS + found click)
+  all-done.mp3      1.04s  25747 B  made (TTS + found click)
+  help.mp3          0.76s  18851 B  made (TTS + found click)
+  mad.mp3           0.84s  20732 B  made (TTS + found click)
+  ouch.mp3          0.89s  21985 B  made (TTS + found click)
+  later.mp3         0.86s  21359 B  made (TTS + found click)
+  want.mp3          0.86s  21359 B  made (TTS + found click)
+  water.mp3         0.84s  20732 B  made (TTS + found click)
+  potty.mp3         0.86s  21359 B  made (TTS + found click)
+  eat.mp3           0.78s  19478 B  made (TTS + found click)
