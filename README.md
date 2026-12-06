@@ -13,6 +13,12 @@ A web app version of the recordable "talking" buttons dogs press to say words li
 - **Edit buttons** lets you add, rename, recolour, reorder and delete buttons, and pick your own sound file for any button.
 - Buttons are saved on the device (IndexedDB). When the app runs as a Claude artifact, they're also backed up to the Claude account.
 
-## Trying it
+- `manifest.json`, the icons and `sw.js` let it install to a phone's home screen like an app and keep working offline.
 
-Open `index.html` in a browser, or turn on GitHub Pages for this repo (Settings → Pages → deploy from `main`) to get a link you can open on your phone.
+## Using it
+
+Live at **https://xanderccc.github.io/dog-buttons/** (GitHub Pages, from `main`).
+
+On iPhone: open that link in Safari → Share → **Add to Home Screen**. On Android: Chrome menu → **Install app**.
+
+When you change files, bump `VERSION` in `sw.js` so installed copies pick up the update.
