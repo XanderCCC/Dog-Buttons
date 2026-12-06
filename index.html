@@ -102,7 +102,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
     <p>This page can't use the microphone directly because it runs inside Claude's secure viewer, so recording happens in your phone's recorder app first.</p>
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
-  <p>App version 18</p>
+  <p>App version 19</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -208,7 +208,7 @@ function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.te
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
 /* Fast playback: every clip is fetched and decoded once, then played straight from memory with Web Audio.
    Falls back to a plain <audio> element when Web Audio isn't ready (e.g. the very first tap on iPhone). */
-let playing=null,actx=null,cur_src=null;
+let playing=null,actx=null,cur_src=null,qEnd=0;
 const bufs=new Map(),loadingBufs=new Map();
 try{actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(e){}
 function b64ToBuf(d){const bin=atob(d.slice(d.indexOf(',')+1));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer}
@@ -228,13 +228,17 @@ const CLICK='sounds/click.mp3';
 function playSrc(src,onFail){
   const buf=bufs.get(src);
   if(actx&&buf&&actx.state==='running'){
-    const n=actx.createBufferSource();n.buffer=buf;n.connect(actx.destination);n.start(0);cur_src=n;return;
+    const n=actx.createBufferSource();n.buffer=buf;n.connect(actx.destination);
+    /* queue mode: start when the previous press finishes (max ~6 s of backlog); overlap mode: start now */
+    const now=actx.currentTime;let at=now;
+    if(state.settings.stack!=='overlap'){at=Math.max(now,qEnd);if(at-now>6)return;qEnd=at+buf.duration}
+    n.start(at);cur_src=n;return;
   }
   if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
   const a=new Audio(src);playing=a;a.play().catch(()=>onFail&&onFail());
 }
 function speak(b){
-  /* presses stack: each one plays in full on top of any sound still playing */
+  /* every press plays in full: queued one after another, or overlapping (Settings) */
   const src=b.sound||pickTake(b.file);
   if(src){getBuf(src);playSrc(src,()=>tts(b));return}
   /* no clip: button click first, then the device voice */
@@ -354,6 +358,7 @@ $('setBtn').onclick=()=>{
   <label class="f"><span>Voice</span><select id="sVoice"><option value="">Device default</option>${voices.map(v=>`<option${v.name===state.settings.voice?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
   <label class="f"><span>Speaking speed</span><select id="sRate">${[[0.7,'Slow'],[0.9,'Normal'],[1.1,'Quick']].map(([v,l])=>`<option value="${v}"${+state.settings.rate===v?' selected':''}>${l}</option>`).join('')}</select></label>
   <label class="f"><span>Button size</span><select id="sSize">${[[110,'Medium'],[140,'Large'],[180,'Extra large']].map(([v,l])=>`<option value="${v}"${+state.settings.size===v?' selected':''}>${l}</option>`).join('')}</select><small>On a phone: Medium fits 4 across, Large 3, Extra large 2.</small></label>
+  <label class="f"><span>Quick presses</span><select id="sStack"><option value="queue"${state.settings.stack!=='overlap'?' selected':''}>Queue up (one after another)</option><option value="overlap"${state.settings.stack==='overlap'?' selected':''}>Overlap</option></select></label>
   <div class="row"><button type="submit" class="tb on">Done</button><button type="button" class="tb" id="sTest">Test voice</button></div>`;
   $('veil').classList.add('open');
   $('sTest').onclick=()=>{state.settings.voice=$('sVoice').value;state.settings.rate=+$('sRate').value;tts({word:'Outside?'})};
@@ -361,7 +366,7 @@ $('setBtn').onclick=()=>{
 $('sheet').addEventListener('submit',e=>{
   if(!cur||!cur.settings)return;
   e.preventDefault();e.stopPropagation();
-  state.settings.voice=$('sVoice').value;state.settings.rate=+$('sRate').value;state.settings.size=+$('sSize').value;
+  state.settings.voice=$('sVoice').value;state.settings.rate=+$('sRate').value;state.settings.size=+$('sSize').value;state.settings.stack=$('sStack').value;
   close();render();saveSoon();
 },true);
 
