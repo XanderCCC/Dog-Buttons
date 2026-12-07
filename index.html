@@ -118,7 +118,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
   <p>Name buttons: tap for the name, double-tap for calling, press and hold for begging. Hurry: double-tap for a desperate hurry, hold for a long one.</p>
-  <p>App version 29</p>
+  <p>App version 30</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -244,7 +244,9 @@ const bufs=new Map(),loadingBufs=new Map();
 /* iPhone: while sounds play, act like a media app so the silent switch doesn't mute them ("playback").
    Shortly after the last sound, shut the engine down and hand the audio session back ("auto"),
    so the player doesn't linger in Now Playing / the Dynamic Island. The next tap starts it again. */
-const session=t=>{try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}};
+/* "playback" (plays on silent) is only used if the person turns it on in Settings: iOS then shows a
+   player on the Dynamic Island that won't go away. Default: normal web audio, which follows the silent switch. */
+const session=t=>{try{if(!navigator.audioSession)return;if(t==='playback'&&!state.settings.silentPlay)t='auto';if(navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}};
 try{if(navigator.mediaSession){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}}catch(e){}
 session('playback');
 let idleTimer=null;
@@ -469,6 +471,7 @@ $('setBtn').onclick=()=>{
   <label class="f"><span>Voice</span><select id="sVoice"><option value="">Device default</option>${voices.map(v=>`<option${v.name===state.settings.voice?' selected':''}>${esc(v.name)}</option>`).join('')}</select></label>
   <label class="f"><span>Speaking speed</span><select id="sRate">${[[0.7,'Slow'],[0.9,'Normal'],[1.1,'Quick']].map(([v,l])=>`<option value="${v}"${+state.settings.rate===v?' selected':''}>${l}</option>`).join('')}</select></label>
   <label class="f"><span>Button size</span><select id="sSize">${[[110,'Medium'],[140,'Large'],[180,'Extra large']].map(([v,l])=>`<option value="${v}"${+state.settings.size===v?' selected':''}>${l}</option>`).join('')}</select><small>On a phone: Medium fits 4 across, Large 3, Extra large 2.</small></label>
+  <label class="f" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="sSilent" style="width:24px;height:24px;margin-top:2px"${state.settings.silentPlay?' checked':''}><span><b>Play when iPhone is on silent</b><br><small style="font-weight:400;color:var(--soft)">iPhone will then show a sound player on the Dynamic Island / lock screen that stays there. Changes apply after you reopen the app.</small></span></label>
   <label class="f"><span>Quick presses</span><select id="sStack"><option value="queue"${state.settings.stack!=='overlap'?' selected':''}>Queue up (one after another)</option><option value="overlap"${state.settings.stack==='overlap'?' selected':''}>Overlap</option></select></label>
   <div class="row"><button type="submit" class="tb on">Done</button><button type="button" class="tb" id="sTest">Test voice</button></div>`;
   $('veil').classList.add('open');
@@ -477,7 +480,7 @@ $('setBtn').onclick=()=>{
 $('sheet').addEventListener('submit',e=>{
   if(!cur||!cur.settings)return;
   e.preventDefault();e.stopPropagation();
-  state.settings.voice=$('sVoice').value;state.settings.rate=+$('sRate').value;state.settings.size=+$('sSize').value;state.settings.stack=$('sStack').value;
+  state.settings.voice=$('sVoice').value;state.settings.rate=+$('sRate').value;state.settings.size=+$('sSize').value;state.settings.stack=$('sStack').value;state.settings.silentPlay=$('sSilent').checked;
   close();render();saveSoon();
 },true);
 
