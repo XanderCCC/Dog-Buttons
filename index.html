@@ -118,7 +118,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
   <p>Name buttons: tap for the name, double-tap for calling, press and hold for begging. Hurry: double-tap for a desperate hurry, hold for a long one.</p>
-  <p>App version 27</p>
+  <p>App version 28</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -241,8 +241,15 @@ try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
 let playing=null,actx=null,cur_src=null,qEnd=0,master=null;
 const vol=()=>{const v=state.settings.vol;return typeof v==='number'&&v>=0&&v<=1?v:1};
 const bufs=new Map(),loadingBufs=new Map();
-/* iPhone: play through the ringer/silent switch like a media app */
-try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+/* iPhone: short sound effects, not "media", so nothing lingers in Now Playing / the Dynamic Island */
+try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}
+try{if(navigator.mediaSession)navigator.mediaSession.metadata=null}catch(e){}
+/* let go of the audio engine shortly after the last sound; the next tap wakes it again */
+let idleTimer=null;
+function idleSoon(extra){
+  clearTimeout(idleTimer);
+  idleTimer=setTimeout(()=>{if(actx&&actx.state==='running'){lastPerf=0;actx.suspend().catch(()=>{})}},Math.max(0,extra)*1000+1500);
+}
 let ctxBorn=0,lastCT=0,lastPerf=0;
 function newCtx(){
   try{if(actx&&actx.state!=='closed')actx.close().catch(()=>{})}catch(e){}
@@ -286,10 +293,19 @@ function playSrc(src,onFail){
     const now=actx.currentTime;let at=now;
     if(qEnd-now>8)qEnd=now;   /* a backlog this long means the clock jumped: start over rather than go silent */
     if(state.settings.stack!=='overlap'){at=Math.max(now,qEnd);if(at-now>6)return;qEnd=at+buf.duration}
-    n.start(at);cur_src=n;return;
+    n.start(at);cur_src=n;idleSoon(at-now+buf.duration);return;
+  }
+  /* engine resting (we suspended it after the last sound): wake it, then play from memory */
+  if(actx&&buf&&actx.state==='suspended'){
+    actx.resume().then(()=>{if(actx.state==='running')playSrc(src,onFail);else htmlPlay(src,onFail)}).catch(()=>htmlPlay(src,onFail));return;
   }
   if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
-  const a=new Audio(src);a.volume=vol();playing=a;a.play().catch(()=>onFail&&onFail());
+  htmlPlay(src,onFail);
+}
+function htmlPlay(src,onFail){
+  const a=new Audio(src);a.volume=vol();playing=a;
+  a.onended=()=>{a.removeAttribute('src');a.load();if(playing===a)playing=null};
+  a.play().catch(()=>onFail&&onFail());
 }
 function speak(b,kind){
   /* every press plays in full: queued one after another, or overlapping (Settings) */
