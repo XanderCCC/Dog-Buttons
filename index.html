@@ -118,7 +118,7 @@ footer summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px}
   </details>
   <p id="saveNote">Your buttons save automatically.</p>
   <p>Name buttons: tap for the name, double-tap for calling, press and hold for begging. Hurry: double-tap for a desperate hurry, hold for a long one.</p>
-  <p>App version 28</p>
+  <p>App version 29</p>
 </footer>
 
 <div class="veil" id="veil">
@@ -241,17 +241,24 @@ try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
 let playing=null,actx=null,cur_src=null,qEnd=0,master=null;
 const vol=()=>{const v=state.settings.vol;return typeof v==='number'&&v>=0&&v<=1?v:1};
 const bufs=new Map(),loadingBufs=new Map();
-/* iPhone: short sound effects, not "media", so nothing lingers in Now Playing / the Dynamic Island */
-try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}
-try{if(navigator.mediaSession)navigator.mediaSession.metadata=null}catch(e){}
-/* let go of the audio engine shortly after the last sound; the next tap wakes it again */
+/* iPhone: while sounds play, act like a media app so the silent switch doesn't mute them ("playback").
+   Shortly after the last sound, shut the engine down and hand the audio session back ("auto"),
+   so the player doesn't linger in Now Playing / the Dynamic Island. The next tap starts it again. */
+const session=t=>{try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}};
+try{if(navigator.mediaSession){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}}catch(e){}
+session('playback');
 let idleTimer=null;
 function idleSoon(extra){
   clearTimeout(idleTimer);
-  idleTimer=setTimeout(()=>{if(actx&&actx.state==='running'){lastPerf=0;actx.suspend().catch(()=>{})}},Math.max(0,extra)*1000+1500);
+  idleTimer=setTimeout(()=>{
+    try{if(actx&&actx.state!=='closed')actx.close().catch(()=>{})}catch(e){}
+    try{if(navigator.mediaSession)navigator.mediaSession.playbackState='none'}catch(e){}
+    session('auto');
+  },Math.max(0,extra)*1000+1500);
 }
 let ctxBorn=0,lastCT=0,lastPerf=0;
 function newCtx(){
+  session('playback');
   try{if(actx&&actx.state!=='closed')actx.close().catch(()=>{})}catch(e){}
   try{actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});master=actx.createGain();master.gain.value=vol();master.connect(actx.destination)}catch(e){actx=null;master=null}
   qEnd=0;ctxBorn=performance.now();lastCT=0;lastPerf=0;
@@ -272,12 +279,13 @@ function showVol(){const v=Math.round(vol()*100);$('vol').value=v;$('volOut').te
 $('vol').addEventListener('input',e=>{state.settings.vol=+e.target.value/100;showVol();saveSoon()});
 function b64ToBuf(d){const bin=atob(d.slice(d.indexOf(',')+1));const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer}
 function getBuf(src){
-  if(!actx||!src)return Promise.resolve(null);
+  if(!src)return Promise.resolve(null);
+  if(!actx||actx.state==='closed'){if(bufs.has(src))return Promise.resolve(bufs.get(src));return Promise.resolve(null)}
   if(bufs.has(src))return Promise.resolve(bufs.get(src));
   if(!loadingBufs.has(src)){
     const p=(src.startsWith('data:')?Promise.resolve(b64ToBuf(src)):fetch(src,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}))
       .then(ab=>new Promise((ok,no)=>actx.decodeAudioData(ab,ok,no)))
-      .then(buf=>{bufs.set(src,buf);return buf}).catch(()=>null);
+      .then(buf=>{bufs.set(src,buf);return buf}).catch(()=>{loadingBufs.delete(src);return null});   /* allow a retry later */
     loadingBufs.set(src,p);
   }
   return loadingBufs.get(src);
@@ -317,6 +325,7 @@ function speak(b,kind){
 /* unlock audio on the first touch anywhere (needed on iPhone/iPad) */
 /* every touch (a user gesture, so iOS allows it) makes sure the engine is alive, rebuilding it if needed */
 const wake=()=>{
+  clearTimeout(idleTimer);
   if(!actx||actx.state==='closed'||actx.state==='interrupted'||needFresh){needFresh=false;newCtx()}
   if(actx&&actx.state!=='running')actx.resume().catch(()=>{});
 };
